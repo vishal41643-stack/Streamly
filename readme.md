@@ -314,11 +314,7 @@ REFRESH_TOKEN_EXPIRY=10d
 CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_cloudinary_api_key
 CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-```
-
-**Important:** Use strong, unique secrets in production. Never commit your actual `.env` file or expose credentials in source code.
-
-The variable names and expiry formats must match the application's actual configuration.
+``
 
 ---
 
