@@ -247,7 +247,7 @@ Streamly/
 └── README.md
 ```
 
-*Note: Update this structure to match the actual files in the repository.*
+
 
 ---
 
