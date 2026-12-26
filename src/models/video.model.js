@@ -22,7 +22,7 @@ const videoSchema=new Schema({
           required:true
     },
     duration:{
-        type:String,
+        type:Number,
         required:true
 
     },
@@ -50,4 +50,4 @@ const videoSchema=new Schema({
 }
 )
 videoSchema.plugin(mongooseAggregatePaginate)
-export const Video=mongoose.model("video",videoSchema)
+export const Video=mongoose.model("Video",videoSchema)

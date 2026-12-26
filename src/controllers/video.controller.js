@@ -43,13 +43,15 @@ const getAllVideos = asyncHandler(async (req, res) => {
         filter.owner = userId
     }
 
+    const allowedSortFields = ["createdAt", "views", "duration", "title"]
+    const safeSortBy = allowedSortFields.includes(sortBy) ? sortBy : "createdAt"
     const sortOrder = sortType === "asc" ? 1 : -1
 
     const videos = await Video.find(filter)
-        .sort({ [sortBy]: sortOrder })
+        .sort({ [safeSortBy]: sortOrder })
         .skip((pageNumber - 1) * limitNumber)
         .limit(limitNumber)
-        .populate("owner", "username fullname avatar")
+        .populate("owner", "username fullName avatar")
 
     const totalVideos = await Video.countDocuments(filter)
 
@@ -110,7 +112,7 @@ const publishAVideo = asyncHandler(async (req, res) => {
     })
 
     const createdVideo = await Video.findById(video._id)
-        .populate("owner", "username fullname avatar")
+        .populate("owner", "username fullName avatar")
 
     if (!createdVideo) {
         throw new ApiError(500, "Something went wrong while publishing video")
@@ -131,7 +133,7 @@ const getVideoById = asyncHandler(async (req, res) => {
     }
 
     const video = await Video.findById(videoId)
-        .populate("owner", "username fullname avatar")
+        .populate("owner", "username fullName avatar")
 
     if (!video || !video.isPublished) {
         throw new ApiError(404, "Video not found")

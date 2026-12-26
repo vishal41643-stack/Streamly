@@ -93,7 +93,7 @@ const getUserChannelSubscribers = asyncHandler(async (req, res) => {
         channel: channelId
     }).populate(
         "subscriber",
-        "username fullname avatar"
+        "username fullName avatar"
     );
 
     return res.status(200).json(
@@ -130,7 +130,7 @@ const getSubscribedChannels = asyncHandler(async (req, res) => {
         subscriber: subscriberId
     }).populate(
         "channel",
-        "username fullname avatar"
+        "username fullName avatar"
     );
 
     return res.status(200).json(

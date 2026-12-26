@@ -32,5 +32,15 @@ app.use("/api/v1/likes", likeRouter)
 app.use("/api/v1/playlist", playlistRouter)
 app.use("/api/v1/dashboard", dashboardRouter)
 
+// global error handler
+app.use((err, req, res, next) => {
+    const statusCode = err.statusCode || 500
+    return res.status(statusCode).json({
+        success: false,
+        statusCode,
+        message: err.message || "Internal Server Error",
+        errors: err.errors || []
+    })
+})
 
 export {app}

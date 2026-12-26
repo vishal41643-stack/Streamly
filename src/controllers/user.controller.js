@@ -40,7 +40,7 @@ const registerUser = asyncHandler( async (req, res) => {
     //console.log("email: ", email);
 
     if (
-        [fullName, email, username, password].some((field) => field?.trim() === "")
+        [fullName, email, username, password].some((field) => !field?.trim())
     ) {
         throw new ApiError(400, "All fields are required")
     }
@@ -54,7 +54,7 @@ const registerUser = asyncHandler( async (req, res) => {
     }
     //console.log(req.files);
 
-    const avatarLocalPath = req.files?.avatar[0]?.path;
+    const avatarLocalPath = req.files?.avatar?.[0]?.path;
     //const coverImageLocalPath = req.files?.coverImage[0]?.path;
 
     let coverImageLocalPath;
@@ -93,7 +93,7 @@ const registerUser = asyncHandler( async (req, res) => {
     }
 
     return res.status(201).json(
-        new ApiResponse(200, createdUser, "User registered Successfully")
+        new ApiResponse(201, createdUser, "User registered Successfully")
     )
 
 } )
@@ -107,7 +107,6 @@ const loginUser = asyncHandler(async (req, res) =>{
     //send cookie
 
     const {email, username, password} = req.body
-    console.log(email);
 
     if (!username && !email) {
         throw new ApiError(400, "username or email is required")
@@ -139,7 +138,7 @@ const loginUser = asyncHandler(async (req, res) =>{
 
     const options = {
         httpOnly: true,
-        secure: true
+        secure: process.env.NODE_ENV === "production"
     }
 
     return res
@@ -173,7 +172,7 @@ const logoutUser = asyncHandler(async(req, res) => {
 
     const options = {
         httpOnly: true,
-        secure: true
+        secure: process.env.NODE_ENV === "production"
     }
 
     return res
@@ -184,7 +183,7 @@ const logoutUser = asyncHandler(async(req, res) => {
 })
 
 const refreshAccessToken=asyncHandler(async(req,res)=>{
-const incomingRefreshToken=req.cookies.refreshtoken ||req.body.refreshToken
+const incomingRefreshToken=req.cookies?.refreshToken || req.body?.refreshToken
 if(!incomingRefreshToken){
     throw new ApiError(401,"Unauthorized request");
 
@@ -208,13 +207,13 @@ if(!incomingRefreshToken){
         }
         const options={
             httpOnly:true,
-            secure:true
+            secure: process.env.NODE_ENV === "production"
         }
 
-        const {accessToken,newRefreshToken}=await generateAccessAndRefereshTokens(user._id)
+        const {accessToken, refreshToken: newRefreshToken}=await generateAccessAndRefereshTokens(user._id)
         return res.status(200)
-        .cookie("accessToken",accesToken,options)
-        .cookie("refreshToken",refreshToken,options)
+        .cookie("accessToken",accessToken,options)
+        .cookie("refreshToken",newRefreshToken,options)
         .json(
             new ApiResponse(
                 200, 
@@ -232,7 +231,10 @@ if(!incomingRefreshToken){
 
 const changeCurrentPassword=asyncHandler(async(req,res)=>{
     const{oldPassword,newPassword}=req.body
-    const user=await User.findById(req.User._id)
+    const user=await User.findById(req.user._id)
+    if(!user){
+        throw new ApiError(404,"User not found");
+    }
     const isPasswordCorrect=await user.isPasswordCorrect(oldPassword)
     if(!isPasswordCorrect){
         throw new ApiError(400,"old password is incorrect");
@@ -256,15 +258,15 @@ const getCurrentUser=asyncHandler(async(req,res)=>{
 
 })
 const updateAccountDetails=asyncHandler(async(req,res)=>{
-    const {fullname,email}=req.body;
-    if(!fullname||!email){
+    const {fullName,email}=req.body;
+    if(!fullName || !email){
         throw new ApiError(400,"All fields are required");
 
     }
-    const user=User.findByIdAndUpdate(
-        req.user?.id,{
+    const user=await User.findByIdAndUpdate(
+        req.user?._id,{
             $set:{
-                fullname,
+                fullName,
                 email:email
             }
         },
@@ -272,20 +274,20 @@ const updateAccountDetails=asyncHandler(async(req,res)=>{
     ).select("-password")
     return res
     .status(200)
-    .json(new ApiResponse(200,user,"Account details updated succesfully"))
+    .json(new ApiResponse(200,user,"Account details updated successfully"))
 });
 
 const updateUserAvatar=asyncHandler(async(req,res)=>{
-    const avatarLocalPath=req.file?.Path
+    const avatarLocalPath=req.file?.path
     if(!avatarLocalPath){
         throw new ApiError(400,"Avatar file is missing");
     }
     const avatar=await uploadOnCloudinary(avatarLocalPath)
-    if(!avatar.url){
-        throw new ApiError(400,"Error while uploading on avatar")
+    if(!avatar?.url){
+        throw new ApiError(400,"Error while uploading avatar")
     }
-    const user=User.findByIdAndUpdate(
-        req.user?.id,{
+    const user=await User.findByIdAndUpdate(
+        req.user?._id,{
             $set:
             {
                 avatar:avatar.url
@@ -296,21 +298,21 @@ const updateUserAvatar=asyncHandler(async(req,res)=>{
     return res.
     status(200)
     .json(
-        new ApiResponse(200,"Avatar image updated succesfully")
+        new ApiResponse(200,user,"Avatar image updated successfully")
     )
 })
 
 const updateUserCoverImage=asyncHandler(async(req,res)=>{
-    const coverImageLocalPath=req.file?.Path
+    const coverImageLocalPath=req.file?.path
     if(!coverImageLocalPath){
-        throw new ApiError(400,"Avatar file is missing");
+        throw new ApiError(400,"Cover image file is missing");
     }
     const coverImage=await uploadOnCloudinary(coverImageLocalPath)
-    if(!coverImage.url){
-        throw new ApiError(400,"Error while uploading on avatar")
+    if(!coverImage?.url){
+        throw new ApiError(400,"Error while uploading cover image")
     }
-    const user=User.findByIdAndUpdate(
-        req.user?.id,{
+    const user=await User.findByIdAndUpdate(
+        req.user?._id,{
             $set:
             {
                 coverImage:coverImage.url
@@ -321,7 +323,7 @@ const updateUserCoverImage=asyncHandler(async(req,res)=>{
     return res.
     status(200)
     .json(
-        new ApiResponse(200,"Cover image updated succesfully")
+        new ApiResponse(200,user,"Cover image updated successfully")
     )
 });
 
@@ -446,7 +448,7 @@ const getWatchHistory = asyncHandler(async(req, res) => {
     .json(
         new ApiResponse(
             200,
-            user[0].watchHistory,
+            user[0]?.watchHistory || [],
             "Watch history fetched successfully"
         )
     )
